@@ -394,14 +394,25 @@ static int patch_ko(void) {
 }
 
 static void cleanup(void) {
-    if (!g_libcxx_r.valid) return;
+    if (!g_libcxx_r.valid) {
+        printf("\n=== cleanup ===\nno saved hook state; nothing to restore\n");
+        return;
+    }
+
     printf("\n=== cleanup ===\n");
-    printf("restoring trampoline in %s\n", g_libcxx_r.lib);
-    patch_file_cbc(g_libcxx_r.lib, (char *)g_libcxx_r.tramp_orig, 16,
-                   (size_t)g_libcxx_r.tramp_aligned, 0);
-    printf("restoring shellcode in %s\n", g_libcxx_r.lib);
-    patch_file_cbc(g_libcxx_r.lib, g_libcxx_r.shell_orig, g_libcxx_r.shell_padded,
-                   (size_t)g_libcxx_r.shell_off, 0);
+    printf("cleanup step 1/2: restoring trampoline in %s at 0x%lx\n",
+           g_libcxx_r.lib, (unsigned long)g_libcxx_r.tramp_aligned);
+    int tramp_rc = patch_file_cbc(g_libcxx_r.lib, (char *)g_libcxx_r.tramp_orig, 16,
+                                  (size_t)g_libcxx_r.tramp_aligned, 0);
+    printf("cleanup step 1/2: trampoline restore returned %d\n", tramp_rc);
+
+    printf("cleanup step 2/2: restoring shellcode in %s at 0x%lx (%u bytes)\n",
+           g_libcxx_r.lib, (unsigned long)g_libcxx_r.shell_off,
+           g_libcxx_r.shell_padded);
+    int shell_rc = patch_file_cbc(g_libcxx_r.lib, g_libcxx_r.shell_orig,
+                                  g_libcxx_r.shell_padded,
+                                  (size_t)g_libcxx_r.shell_off, 0);
+    printf("cleanup step 2/2: shellcode restore returned %d\n", shell_rc);
 }
 
 int find_hook_target(const char *lib, const char *sym,
