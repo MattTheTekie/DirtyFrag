@@ -394,14 +394,12 @@ static int patch_ko(void) {
 }
 
 static void cleanup(void) {
-    if (!g_libcxx_r.valid) return;
-    printf("\n=== cleanup ===\n");
-    printf("restoring trampoline in %s\n", g_libcxx_r.lib);
-    patch_file_cbc(g_libcxx_r.lib, (char *)g_libcxx_r.tramp_orig, 16,
-                   (size_t)g_libcxx_r.tramp_aligned, 0);
-    printf("restoring shellcode in %s\n", g_libcxx_r.lib);
-    patch_file_cbc(g_libcxx_r.lib, g_libcxx_r.shell_orig, g_libcxx_r.shell_padded,
-                   (size_t)g_libcxx_r.shell_off, 0);
+    /* TEMPORARY DIAGNOSTIC ONLY: intentionally leave trampoline and shellcode
+     * patched to test whether the restoration writes trigger the reboot.
+     * This is unsafe as a permanent mode; reboot the device to discard the
+     * modified page cache before using it normally. */
+    if (g_libcxx_r.valid)
+        printf("\n=== cleanup skipped (diagnostic mode) ===\n");
 }
 
 int find_hook_target(const char *lib, const char *sym,

@@ -1,0 +1,42 @@
+name: Build APK (safety branch)
+
+on:
+  push:
+    branches:
+      - "safety/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safety-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: DirtyFrag-debug
+          path: app/build/outputs/apk/debug/dirtyfrag.apk
+          if-no-files-found: error
+          retention-days: 14
